@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#0a0e17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AWS Quiz">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+
+<title>AWS Academy Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e3a5f;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --glow: rgba(245,158,11,0.15);
+    --radius: 12px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Grid background */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events:none; z-index:0;
+  }
+
+  .container { position:relative; z-index:1; max-width:900px; margin:0 auto; padding:2rem 1.5rem; }
+
+  /* ─── HOME ─── */
+  #home { display:block; }
+  #quiz-view { display:none; }
+  #results-view { display:none; }
+
+  .home-header {
+    text-align:center;
+    padding: 3rem 0 2.5rem;
+  }
+  .home-header .badge {
+    display:inline-block;
+    font-family:'Space Mono', monospace;
+    font-size:0.7rem; letter-spacing:0.15em;
+    color:var(--accent); background:rgba(245,158,11,0.1);
+    border:1px solid rgba(245,158,11,0.3);
+    padding:0.3rem 0.8rem; border-radius:999px;
+    margin-bottom:1.2rem;
+  }
+  .home-header h1 {
+    font-size:clamp(2.2rem,6vw,3.8rem);
+    font-weight:800; line-height:1.05;
+    letter-spacing:-0.02em;
+  }
+  .home-header h1 span { color:var(--accent); }
+  .home-header p {
+    margin-top:1rem; color:var(--text-dim);
+    font-size:1rem; max-width:480px; margin-inline:auto;
+    line-height:1.6;
+  }
+
+  .modules-grid {
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+    gap:1.2rem;
+    margin-top:2.5rem;
+  }
+
+  .module-card {
+    background: var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:1.6rem 1.5rem;
+    cursor:pointer;
+    transition: all 0.25s ease;
+    position:relative; overflow:hidden;
+  }
+  .module-card::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:3px;
+    background: var(--card-color, var(--accent));
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .module-card:hover { border-color: var(--card-color, var(--accent)); transform:translateY(-3px); box-shadow:0 8px 32px rgba(0,0,0,0.4); }
+  .module-card:hover::before { transform: scaleX(1); }
+
+  .module-card .num {
+    font-family:'Space Mono', monospace;
+    font-size:0.7rem; letter-spacing:0.1em;
+    color: var(--card-color, var(--accent));
+    margin-bottom:0.6rem;
+  }
+  .module-card h2 { font-size:1.1rem; font-weight:700; margin-bottom:0.4rem; }
+  .module-card p { font-size:0.82rem; color:var(--text-muted); line-height:1.5; }
+  .module-card .q-count {
+    margin-top:1rem;
+    font-family:'Space Mono', monospace;
+    font-size:0.7rem; color:var(--text-muted);
+  }
+
+  .all-card {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #1a2a1a 0%, #0f1f2e 100%);
+    border-color: var(--accent3);
+  }
+  .all-card::before { background: linear-gradient(90deg, var(--accent3), var(--accent2)); }
+  .all-card:hover { border-color: var(--accent3); box-shadow: 0 8px 40px rgba(16,185,129,0.2); }
+  .all-card .num { color: var(--accent3); }
+  .all-card h2 { font-size:1.3rem; }
+
+  /* ─── QUIZ ─── */
+  .quiz-header {
+    display:flex; align-items:center; gap:1rem;
+    padding:1.2rem 0; margin-bottom:2rem;
+    border-bottom:1px solid var(--border);
+  }
+  .back-btn {
+    font-family:'Space Mono', monospace;
+    font-size:0.75rem; color:var(--text-muted);
+    background:none; border:1px solid var(--border);
+    padding:0.4rem 0.9rem; border-radius:6px;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .back-btn:hover { color:var(--text); border-color:var(--accent); }
+
+  .quiz-title { font-size:1.1rem; font-weight:700; flex:1; }
+  .quiz-progress-text {
+    font-family:'Space Mono', monospace;
+    font-size:0.75rem; color:var(--text-muted);
+  }
+
+  .progress-bar {
+    height:4px; background:var(--surface2);
+    border-radius:999px; margin-bottom:2.5rem; overflow:hidden;
+  }
+  .progress-fill {
+    height:100%; background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius:999px; transition: width 0.4s ease;
+  }
+
+  .question-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:1.8rem;
+    margin-bottom:1.2rem;
+    transition: border-color 0.2s;
+  }
+  .question-card:hover { border-color: #2a4a7f; }
+
+  .q-number {
+    font-family:'Space Mono', monospace;
+    font-size:0.68rem; color:var(--accent);
+    letter-spacing:0.1em; margin-bottom:0.7rem;
+  }
+  .q-text { font-size:0.97rem; line-height:1.6; font-weight:600; margin-bottom:1.3rem; }
+
+  .tf-options { display:flex; gap:0.8rem; }
+  .tf-btn {
+    flex:1; padding:0.8rem;
+    border-radius:8px; border:1.5px solid var(--border);
+    background:var(--surface2);
+    color:var(--text-dim); font-family:'Syne', sans-serif;
+    font-size:0.9rem; font-weight:700; cursor:pointer;
+    transition: all 0.2s;
+  }
+  .tf-btn:hover:not(:disabled) { border-color:var(--accent2); color:var(--text); background:#1e3a5f; }
+  .tf-btn.selected-v { border-color:var(--accent2); background:rgba(59,130,246,0.15); color:#93c5fd; }
+  .tf-btn.selected-f { border-color:#a78bfa; background:rgba(139,92,246,0.15); color:#c4b5fd; }
+
+  .submit-row { margin-top:2.5rem; display:flex; justify-content:flex-end; }
+  .submit-btn {
+    background: var(--accent);
+    color: #0a0e17; font-family:'Syne', sans-serif;
+    font-weight:800; font-size:0.95rem;
+    padding:0.85rem 2.2rem; border:none; border-radius:8px;
+    cursor:pointer; transition:all 0.2s;
+    letter-spacing:0.02em;
+  }
+  .submit-btn:hover { background:#fbbf24; transform:translateY(-2px); box-shadow:0 6px 20px rgba(245,158,11,0.4); }
+  .submit-btn:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+  /* ─── RESULTS ─── */
+  .results-header { text-align:center; padding:2.5rem 0 2rem; }
+  .score-circle {
+    width:120px; height:120px;
+    border-radius:50%;
+    border:3px solid var(--accent);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    margin:1.2rem auto;
+    box-shadow:0 0 40px rgba(245,158,11,0.2);
+  }
+  .score-circle .score-num {
+    font-size:2.2rem; font-weight:800; color:var(--accent);
+    font-family:'Space Mono', monospace; line-height:1;
+  }
+  .score-circle .score-label { font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem; }
+  .results-header h2 { font-size:1.6rem; font-weight:800; margin-bottom:0.4rem; }
+  .results-header p { color:var(--text-dim); font-size:0.9rem; }
+
+  .result-item {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:1.4rem 1.5rem;
+    margin-bottom:1rem;
+    position:relative; overflow:hidden;
+  }
+  .result-item::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+  }
+  .result-item.correct::before { background:var(--accent3); }
+  .result-item.wrong::before { background:var(--danger); }
+  .result-item.unanswered::before { background:var(--text-muted); }
+
+  .result-top { display:flex; align-items:flex-start; gap:0.8rem; margin-bottom:0.7rem; }
+  .result-icon { font-size:1.1rem; flex-shrink:0; margin-top:0.1rem; }
+  .result-q { font-size:0.93rem; font-weight:600; line-height:1.5; flex:1; }
+
+  .result-answer-row {
+    display:flex; gap:1rem; flex-wrap:wrap;
+    font-family:'Space Mono', monospace; font-size:0.72rem;
+    margin-bottom:0.6rem;
+  }
+  .your-answer { color:var(--text-muted); }
+  .your-answer span { color:var(--text-dim); }
+  .correct-answer { color:var(--accent3); }
+  .result-explanation {
+    font-size:0.83rem; color:var(--text-dim); line-height:1.6;
+    padding-top:0.6rem; border-top:1px solid var(--border);
+  }
+
+  .results-actions {
+    display:flex; gap:1rem; justify-content:center;
+    margin-top:2.5rem; flex-wrap:wrap;
+  }
+  .btn-secondary {
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--text); font-family:'Syne', sans-serif;
+    font-weight:700; font-size:0.9rem;
+    padding:0.8rem 1.8rem; border-radius:8px;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .btn-secondary:hover { border-color:var(--accent2); }
+  .btn-primary {
+    background:var(--accent); border:none;
+    color:#0a0e17; font-family:'Syne', sans-serif;
+    font-weight:800; font-size:0.9rem;
+    padding:0.8rem 1.8rem; border-radius:8px;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .btn-primary:hover { background:#fbbf24; }
+
+  @media(max-width:600px) {
+    .tf-options { flex-direction:column; }
+    .results-actions { flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ═══ HOME ═══ -->
+  <div id="home">
+    <div class="home-header">
+      <div class="badge">AWS ACADEMY · CLOUD FOUNDATIONS</div>
+      <h1>Quiz<br><span>Moduli 6–10</span></h1>
+      <p>Verifica la tua conoscenza dei servizi AWS. Scegli un modulo o allenati su tutto il programma.</p>
+    </div>
+    <div class="modules-grid" id="modules-grid"></div>
+  </div>
+
+  <!-- ═══ QUIZ ═══ -->
+  <div id="quiz-view">
+    <div class="quiz-header">
+      <button class="back-btn" onclick="goHome()">← Home</button>
+      <div class="quiz-title" id="quiz-title"></div>
+      <div class="quiz-progress-text" id="quiz-progress-text"></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+    <div id="questions-container"></div>
+    <div class="submit-row">
+      <button class="submit-btn" id="submit-btn" onclick="submitQuiz()">Invia risposte →</button>
+    </div>
+  </div>
+
+  <!-- ═══ RESULTS ═══ -->
+  <div id="results-view">
+    <div class="results-header">
+      <div class="badge">RISULTATI</div>
+      <div class="score-circle">
+        <div class="score-num" id="score-num"></div>
+        <div class="score-label">punti</div>
+      </div>
+      <h2 id="score-title"></h2>
+      <p id="score-subtitle"></p>
+    </div>
+    <div id="results-container"></div>
+    <div class="results-actions">
+      <button class="btn-secondary" onclick="goHome()">← Torna alla Home</button>
+      <button class="btn-primary" id="retry-btn">Riprova questo Quiz</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  QUESTION BANK
+// ════════════════════════════════════════════
+const BANK = {
+  6: [
+    // Compute – EC2, Auto Scaling, Lambda, Elastic Beanstalk
+    { q:"I tipi di istanza EC2 della famiglia T (come t2.micro) sono ottimizzati per carichi di lavoro burstable", a:true, exp:"Le istanze T usano crediti CPU: accumulano crediti quando il carico è basso e li consumano per picchi temporanei, ideali per workload burstable." },
+    { q:"Gli snapshot di Amazon EBS vengono eliminati automaticamente quando si termina l'istanza EC2", a:false, exp:"Gli snapshot EBS sono indipendenti dall'istanza. Quando si termina un'istanza, il volume root può essere eliminato automaticamente (dipende dalla configurazione), ma gli snapshot rimangono finché non vengono eliminati manualmente." },
+    { q:"Amazon EC2 Auto Scaling può scalare sia orizzontalmente (aggiungendo istanze) che verticalmente (cambiando tipo di istanza)", a:false, exp:"EC2 Auto Scaling scala esclusivamente in orizzontale, aggiungendo o rimuovendo istanze. Il vertical scaling richiede intervento manuale o soluzioni diverse." },
+    { q:"AWS Lambda addebita costi anche quando il codice non è in esecuzione", a:false, exp:"Lambda è serverless e pay-per-use: si paga solo per il numero di invocazioni e il tempo di esecuzione effettivo, non per il tempo di inattività." },
+    { q:"AWS Elastic Beanstalk richiede la configurazione manuale di load balancing e auto scaling", a:false, exp:"Elastic Beanstalk gestisce automaticamente provisioning, load balancing, auto scaling, monitoraggio e deployment. Lo sviluppatore si concentra solo sul codice." },
+    { q:"Le AMI (Amazon Machine Images) possono contenere solo sistemi operativi Linux", a:false, exp:"Le AMI supportano sia Linux che Windows. Possono contenere il SO, applicazioni preinstallate e configurazioni personalizzate." },
+    { q:"Un'istanza EC2 può avere più interfacce di rete (ENI) collegate contemporaneamente", a:true, exp:"EC2 supporta l'attacco di più Elastic Network Interface alla stessa istanza, utile per separare traffico di management da traffico applicativo." },
+    { q:"AWS Auto Scaling può scalare solo in base all'utilizzo della CPU", a:false, exp:"Auto Scaling supporta policy basate su molte metriche: CPU, rete, memoria (tramite CloudWatch custom), code SQS, e anche scaling predittivo basato su ML." },
+    { q:"Le istanze EC2 Reserved offrono la stessa flessibilità di modifica delle istanze On-Demand", a:false, exp:"Le istanze Reserved hanno un impegno contrattuale (1 o 3 anni) e limitazioni sulla modifica del tipo di istanza, a differenza delle On-Demand che offrono massima flessibilità." },
+    { q:"Amazon EC2 Spot Instances possono essere interrotte da AWS con un preavviso di 2 minuti", a:true, exp:"Le Spot Instances vengono interrotte quando AWS necessita della capacità, con un avviso di 2 minuti. Sono ideali per workload tolleranti ai fault come batch processing o rendering." },
+    { q:"Elastic Beanstalk supporta solo applicazioni sviluppate in Java", a:false, exp:"Elastic Beanstalk supporta molti linguaggi: Java, .NET, PHP, Node.js, Python, Ruby, Go e Docker, rendendolo molto versatile." },
+    { q:"Le istanze EC2 On-Demand sono la soluzione più economica per carichi di lavoro costanti 24/7", a:false, exp:"Per carichi costanti le Reserved Instances (1 o 3 anni) offrono risparmi fino al 72% rispetto alle On-Demand, che invece convengono per workload temporanei o imprevedibili." },
+    { q:"AWS Lambda supporta l'esecuzione di codice solo in linguaggio Python", a:false, exp:"Lambda supporta numerosi runtime: Node.js, Python, Java, C#, Go, Ruby, e tramite Custom Runtime qualsiasi altro linguaggio." },
+    { q:"Un placement group 'Cluster' posiziona le istanze EC2 in modo da massimizzare la ridondanza", a:false, exp:"Il Cluster placement group posiziona le istanze fisicamente vicine per minimizzare la latenza di rete. Per la ridondanza si usa lo Spread placement group." },
+    { q:"Le istanze EC2 in uno stesso placement group sono sempre nella stessa Availability Zone", a:false, exp:"Solo il Cluster placement group richiede la stessa AZ. Lo Spread e il Partition placement group possono distribuire istanze su più AZ." },
+  ],
+  7: [
+    // Storage – S3, EBS, EFS, Glacier
+    { q:"Amazon S3 offre storage illimitato per oggetti fino a 5 TB ciascuno", a:true, exp:"S3 non ha limiti di capacità totale e supporta oggetti fino a 5 TB. Oggetti oltre 5 GB devono essere caricati con il Multipart Upload." },
+    { q:"I volumi EBS possono essere collegati a istanze EC2 in Availability Zones diverse", a:false, exp:"Un volume EBS è legato a una specifica AZ e può essere collegato solo a istanze nella stessa AZ. Per spostarlo in un'altra AZ occorre creare uno snapshot e ripristinarlo." },
+    { q:"I volumi EBS Provisioned IOPS SSD garantiscono sempre lo stesso numero di IOPS indipendentemente dalla dimensione del volume", a:false, exp:"Con io1/io2, le IOPS massime dipendono dalla dimensione: il rapporto max è 50 IOPS per GB (fino a 64.000 IOPS). La dimensione del volume influenza le IOPS disponibili." },
+    { q:"Amazon S3 Standard-IA (Infrequent Access) ha gli stessi costi di retrieval di S3 Standard", a:false, exp:"S3 Standard-IA applica un costo per recupero dei dati, a differenza di S3 Standard. È progettato per dati acceduti raramente ma che richiedono accesso rapido quando necessario." },
+    { q:"Amazon S3 Glacier Deep Archive è progettato per dati con accesso molto raro", a:true, exp:"Glacier Deep Archive è la soluzione di storage AWS più economica, ideale per dati che devono essere conservati anni o decenni e acceduti meno di una volta l'anno, con tempi di recupero di 12-48 ore." },
+    { q:"Amazon EBS può essere utilizzato come storage a blocchi per istanze EC2", a:true, exp:"EBS è un servizio di block storage pensato appositamente per EC2. Funziona come un disco rigido virtuale collegato all'istanza, supportando file system, database e applicazioni." },
+    { q:"Amazon EFS può essere montato contemporaneamente da una sola istanza EC2", a:false, exp:"Amazon EFS è un file system condiviso NFS che può essere montato simultaneamente da migliaia di istanze EC2 e anche da Lambda, rendendolo ideale per applicazioni distribuite." },
+    { q:"Amazon S3 garantisce una durabilità degli oggetti del 99,999999999% (11 nove)", a:true, exp:"S3 è progettato per l'11-nine durability, replicando automaticamente i dati su almeno 3 Availability Zone all'interno della stessa Region." },
+    { q:"Gli snapshot di EBS vengono archiviati su Amazon S3 internamente", a:true, exp:"Gli snapshot EBS sono backups incrementali archiviati in S3 gestito da AWS (non nel tuo bucket S3, ma nell'infrastruttura S3 interna). Ogni snapshot salva solo i blocchi modificati dall'ultimo snapshot." },
+    { q:"Amazon S3 non supporta il versionamento degli oggetti", a:false, exp:"S3 Versioning permette di conservare multiple versioni dello stesso oggetto, proteggendo da eliminazioni o sovrascritture accidentali." },
+    { q:"EBS Magnetic offre le stesse performance degli SSD General Purpose (gp2/gp3)", a:false, exp:"EBS Magnetic (st1, sc1) sono HDD molto più lenti degli SSD gp2/gp3. Sono ideali per accessi sequenziali e workload freddi a basso costo, non per alte performance." },
+    { q:"Amazon S3 può essere usato per ospitare siti web statici", a:true, exp:"S3 supporta lo static website hosting, servendo file HTML, CSS e JS direttamente ai browser. Integrato con CloudFront diventa una CDN globale efficiente e scalabile." },
+    { q:"I file su Amazon EFS vengono automaticamente replicati su più Availability Zones", a:true, exp:"Amazon EFS Standard ridondanza replica i dati su più AZ per alta durabilità e disponibilità. Esiste anche EFS One Zone per costi ridotti in una singola AZ." },
+    { q:"Con S3 Lifecycle Policies è possibile spostare automaticamente oggetti tra classi di storage", a:true, exp:"Le S3 Lifecycle Policies permettono di automatizzare la transizione degli oggetti tra classi (es. da Standard a IA dopo 30 giorni, a Glacier dopo 90) riducendo i costi." },
+    { q:"Amazon S3 è un servizio di storage a blocchi come EBS", a:false, exp:"S3 è object storage, non block storage. Archivia oggetti (file+metadati) in bucket accessibili via HTTP/HTTPS. EBS invece è block storage collegato direttamente alle istanze EC2." },
+  ],
+  8: [
+    // Database – RDS, DynamoDB, Aurora, Redshift, ElastiCache
+    { q:"Amazon Redshift è ottimizzato per query analitiche su grandi volumi di dati", a:true, exp:"Redshift è un data warehouse colonnare progettato per OLAP (Online Analytical Processing). Ottimizza query aggregate su enormi dataset, a differenza di RDS che è OLTP." },
+    { q:"Le Read Replicas di Amazon RDS utilizzano la replica sincrona per garantire consistenza immediata", a:false, exp:"Le Read Replicas usano replica ASINCRONA, il che significa che ci può essere un breve ritardo (lag) tra il dato scritto sul master e la sua disponibilità sulla replica. Il Multi-AZ usa replica sincrona." },
+    { q:"Amazon Aurora è compatibile esclusivamente con il motore MySQL", a:false, exp:"Aurora è compatibile sia con MySQL che con PostgreSQL, offrendo performance fino a 5x rispetto a MySQL standard e 3x rispetto a PostgreSQL." },
+    { q:"Amazon DynamoDB richiede la definizione di uno schema rigido prima di inserire i dati", a:false, exp:"DynamoDB è un database NoSQL schemaless: ogni item può avere attributi diversi. L'unica cosa definita è la primary key (partition key e opzionalmente sort key)." },
+    { q:"Amazon RDS automatizza i backup, il patching e il failover dei database", a:true, exp:"RDS è un servizio managed che si occupa automaticamente di backup automatici, patch del SO e del motore DB, failover Multi-AZ, e manutenzione programmata." },
+    { q:"Amazon RDS Multi-AZ fornisce alta disponibilità attraverso la replica sincrona", a:true, exp:"Multi-AZ mantiene una replica standby sincrona in un'altra AZ. In caso di guasto, RDS effettua automaticamente il failover alla replica standby senza perdita di dati." },
+    { q:"Amazon RDS è un servizio serverless che non richiede la selezione del tipo di istanza", a:false, exp:"RDS richiede la scelta del tipo di istanza (es. db.t3.micro, db.r5.large). Aurora Serverless v2 è la variante che scala automaticamente, ma standard RDS è basato su istanze." },
+    { q:"ElastiCache supporta solo il motore Redis", a:false, exp:"Amazon ElastiCache supporta sia Redis che Memcached. Redis offre persistenza, replicazione e strutture dati avanzate; Memcached è più semplice ma ottimizzato per multithreading." },
+    { q:"Amazon Aurora può scalare automaticamente la capacità di lettura aggiungendo fino a 15 Read Replicas", a:true, exp:"Aurora supporta fino a 15 Read Replicas a bassa latenza di replica (tipicamente < 10ms), consentendo scaling orizzontale delle letture." },
+    { q:"Amazon DynamoDB è un database relazionale che supporta JOIN tra tabelle", a:false, exp:"DynamoDB è un database NoSQL chiave-valore e documentale. Non supporta JOIN: il data modeling richiede denormalizzazione e accesso per chiave primaria o indici." },
+    { q:"Amazon Redshift Spectrum permette di eseguire query direttamente su dati in Amazon S3", a:true, exp:"Redshift Spectrum estende le capacità di Redshift permettendo di eseguire query SQL su dati archiviati in S3 senza necessità di caricarli nel data warehouse." },
+    { q:"AWS Database Migration Service (DMS) supporta solo migrazioni da database on-premises verso AWS", a:false, exp:"DMS supporta migrazioni in tutte le direzioni: on-premises verso cloud, cloud verso cloud, e anche tra diversi motori database (eterogenee)." },
+    { q:"Amazon DynamoDB Global Tables replica i dati automaticamente in più Region AWS", a:true, exp:"DynamoDB Global Tables offre replica multi-region attiva-attiva, permettendo letture e scritture da qualsiasi Region con replica automatica e bassa latenza globale." },
+    { q:"RDS supporta il deploy di database PostgreSQL, MySQL, Oracle e SQL Server", a:true, exp:"Amazon RDS supporta 6 motori: MySQL, PostgreSQL, MariaDB, Oracle, SQL Server e Aurora (compatibile MySQL/PostgreSQL)." },
+    { q:"Amazon ElastiCache è usato per migliorare le performance delle applicazioni riducendo il carico sui database", a:true, exp:"ElastiCache è un in-memory cache che memorizza i risultati di query frequenti, riducendo la latenza da millisecondi a microsecondi e alleggerendo il database primario." },
+  ],
+  9: [
+    // Networking – VPC, Route 53, CloudFront, Load Balancers
+    { q:"Gateway Load Balancer può essere utilizzato al posto di Application Load Balancer per applicazioni web", a:false, exp:"Gateway Load Balancer (GWLB) è progettato per instradare traffico verso appliance di rete di terze parti (firewall, IDS/IPS). L'ALB è il load balancer specifico per applicazioni HTTP/HTTPS." },
+    { q:"Elastic Load Balancing distribuisce automaticamente il traffico tra più target", a:true, exp:"ELB distribuisce automaticamente il traffico in entrata su più target (istanze EC2, container, indirizzi IP, Lambda) in una o più AZ, migliorando disponibilità e tolleranza ai guasti." },
+    { q:"Network Load Balancer opera al livello di trasporto (Layer 4) del modello OSI", a:true, exp:"NLB opera al Layer 4 (TCP/UDP/TLS), gestendo milioni di richieste al secondo con latenza ultra-bassa. ALB invece opera al Layer 7 (HTTP/HTTPS)." },
+    { q:"Application Load Balancer può distribuire traffico solo basandosi sull'indirizzo IP del client", a:false, exp:"ALB opera al Layer 7 e può fare routing avanzato basato su hostname, path URL, header HTTP, metodo HTTP, parametri query string e indirizzo IP sorgente." },
+    { q:"Amazon CloudFront può distribuire solo contenuti statici come HTML e immagini", a:false, exp:"CloudFront è una CDN che distribuisce sia contenuti statici che dinamici, API, video in streaming e applicazioni web. Supporta anche Lambda@Edge per logica custom agli edge." },
+    { q:"Una VPC (Virtual Private Cloud) può estendersi su più Region AWS contemporaneamente", a:false, exp:"Una VPC è confinata a una singola Region AWS. Per connettere VPC in Region diverse si usano VPC Peering inter-region o AWS Transit Gateway." },
+    { q:"Le Security Groups in AWS sono stateful, mentre le Network ACL sono stateless", a:true, exp:"Security Groups sono stateful (il traffico di ritorno è automaticamente consentito), le NACL sono stateless (richiedono regole esplicite sia per traffico in entrata che in uscita)." },
+    { q:"Amazon Route 53 è solo un servizio di DNS e non offre funzionalità di health checking", a:false, exp:"Route 53 combina DNS con health checking e traffic routing avanzato (weighted, latency-based, geolocation, failover), rendendolo molto più di un semplice DNS." },
+    { q:"AWS Direct Connect fornisce una connessione di rete privata dedicata tra on-premises e AWS", a:true, exp:"Direct Connect bypassa Internet per offrire connettività privata, con banda dedicata da 1 Gbps a 100 Gbps, latenza prevedibile e costi di trasferimento dati ridotti." },
+    { q:"In una VPC, una subnet pubblica è accessibile direttamente da Internet tramite un Internet Gateway", a:true, exp:"Una subnet è pubblica se ha una route table con una rotta verso un Internet Gateway (IGW) e le istanze hanno IP pubblici. La subnet privata non ha questa rotta." },
+    { q:"Amazon CloudFront utilizza edge location per ridurre la latenza di accesso ai contenuti", a:true, exp:"CloudFront ha oltre 400 edge location nel mondo. Quando un utente richiede un contenuto, CloudFront lo serve dall'edge più vicino, riducendo drasticamente la latenza." },
+    { q:"AWS VPN e AWS Direct Connect non possono essere usati insieme per la stessa connessione", a:false, exp:"È possibile usarli insieme: Direct Connect come connessione primaria ad alta banda e VPN come backup automatico in caso di failure, garantendo alta disponibilità." },
+    { q:"I Security Group in AWS possono filtrare il traffico in uscita oltre che in entrata", a:true, exp:"I Security Group applicano regole sia per il traffico inbound che outbound, anche se per default tutto il traffico in uscita è consentito e in entrata è bloccato." },
+    { q:"Amazon Route 53 supporta la registrazione di domini oltre al routing del DNS", a:true, exp:"Route 53 è un servizio completo che include: registrazione domini, gestione DNS, health check e traffic routing policy avanzate." },
+    { q:"Un Internet Gateway supporta solo connessioni IPv4", a:false, exp:"L'Internet Gateway supporta sia IPv4 che IPv6, consentendo alle istanze con indirizzi IPv6 di comunicare con Internet." },
+  ],
+  10: [
+    // Monitoring, Security, Cost – CloudWatch, IAM, CloudTrail, Trusted Advisor
+    { q:"Amazon CloudWatch può essere utilizzato per creare allarmi basati su metriche personalizzate", a:true, exp:"CloudWatch supporta Custom Metrics inviate tramite API o agente. Su di esse si possono configurare allarmi che attivano azioni automatiche (SNS, Auto Scaling, EC2 actions)." },
+    { q:"AWS Trusted Advisor fornisce consigli su cost optimization, performance e fault tolerance", a:true, exp:"Trusted Advisor analizza l'ambiente AWS e fornisce raccomandazioni in 5 categorie: Cost Optimization, Performance, Security, Fault Tolerance, Service Limits." },
+    { q:"Amazon CloudWatch Logs può raccogliere log solo da istanze EC2 Linux", a:false, exp:"CloudWatch Logs Agent e Unified Agent raccolgono log da istanze EC2 sia Linux che Windows, oltre che da Lambda, ECS, API Gateway e molti altri servizi." },
+    { q:"Amazon CloudWatch Events può eseguire azioni automatiche solo durante l'orario lavorativo", a:false, exp:"CloudWatch Events (ora Amazon EventBridge) può triggerare azioni in qualsiasi momento, 24/7, in risposta a eventi di servizi AWS o su schedule definiti con espressioni cron." },
+    { q:"AWS IAM permette di assegnare permessi direttamente a risorse AWS come istanze EC2 tramite i Role", a:true, exp:"I IAM Role possono essere assegnati a istanze EC2 (instance profile), Lambda, ECS task, ecc., permettendo alle risorse di accedere ad altri servizi AWS senza credenziali hard-coded." },
+    { q:"AWS CloudTrail registra le chiamate API effettuate nell'account AWS per scopi di audit", a:true, exp:"CloudTrail crea un trail di tutte le chiamate API (chi, quando, da dove, cosa) all'interno dell'account, essenziale per auditing, compliance e indagini di sicurezza." },
+    { q:"In AWS IAM, una Policy Inline è riutilizzabile tra più utenti e gruppi", a:false, exp:"Le Inline Policy sono embedded direttamente in un singolo utente, gruppo o role e non sono riutilizzabili. Le Managed Policy (AWS o Customer) invece sono riutilizzabili." },
+    { q:"AWS Shield Advanced protegge solo dalle minacce DDoS di Layer 3 e 4", a:false, exp:"AWS Shield Advanced protegge da attacchi DDoS su Layer 3, 4 e 7, include WAF senza costi aggiuntivi, accesso al DRT (DDoS Response Team) e protezione dei costi." },
+    { q:"AWS Cost Explorer permette di visualizzare e analizzare i costi storici e fare previsioni", a:true, exp:"Cost Explorer offre grafici interattivi per analizzare spese storiche (fino a 12 mesi), identificare trend, filtrare per servizio/tag/AZ e fare forecasting a 12 mesi." },
+    { q:"Un IAM User può appartenere a più IAM Group contemporaneamente", a:true, exp:"Un IAM User può essere membro di più gruppi (fino a 10). Le policy di tutti i gruppi a cui appartiene vengono cumulate tramite la logica di evaluation delle policy IAM." },
+    { q:"AWS WAF può essere integrato con Application Load Balancer e Amazon CloudFront", a:true, exp:"AWS WAF si integra con ALB, CloudFront, API Gateway e AppSync per proteggere le applicazioni da exploit web comuni come SQL injection, XSS e bot malevoli." },
+    { q:"Amazon GuardDuty analizza log di rete, DNS e CloudTrail per rilevare minacce", a:true, exp:"GuardDuty usa ML per analizzare VPC Flow Logs, DNS logs e CloudTrail events, rilevando automaticamente attività sospette come accessi da IP malevoli o crypto mining." },
+    { q:"AWS Organizations permette di gestire centralmente più account AWS con policy consolidate", a:true, exp:"AWS Organizations consente la gestione centralizzata multi-account: consolidated billing, Service Control Policy (SCP), tag policy e gestione gerarchica tramite Organizational Units." },
+    { q:"Il principio del Least Privilege in IAM consiste nel dare agli utenti i massimi permessi necessari", a:false, exp:"Il Least Privilege Principle prevede di concedere SOLO i permessi strettamente necessari per svolgere un'attività, minimizzando il rischio in caso di compromissione delle credenziali." },
+    { q:"Amazon Inspector è un servizio che valuta automaticamente la sicurezza delle applicazioni EC2 e dei container", a:true, exp:"Amazon Inspector esegue automaticamente assessment di sicurezza su EC2 e container ECR, identificando vulnerabilità software (CVE) e deviazioni dalle best practice di sicurezza." },
+  ],
+};
+
+// ════════════════════════════════════════════
+//  MODULE CONFIG
+// ════════════════════════════════════════════
+const MODULE_CONFIG = [
+  { id:6, title:"Modulo 6", subtitle:"Compute – EC2, Lambda, Auto Scaling", color:"#f59e0b", emoji:"⚡" },
+  { id:7, title:"Modulo 7", subtitle:"Storage – S3, EBS, EFS, Glacier",    color:"#3b82f6", emoji:"💾" },
+  { id:8, title:"Modulo 8", subtitle:"Database – RDS, DynamoDB, Aurora",    color:"#8b5cf6", emoji:"🗄️" },
+  { id:9, title:"Modulo 9", subtitle:"Networking – VPC, Route 53, ELB",     color:"#06b6d4", emoji:"🌐" },
+  { id:10,title:"Modulo 10",subtitle:"Monitoring & Security – CloudWatch, IAM", color:"#ec4899", emoji:"🔐" },
+];
+const QUIZ_SIZE = 20;
+
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let currentQuiz = [];
+let currentModuleId = null;
+let userAnswers = {};
+let retryFn = null;
+
+// ════════════════════════════════════════════
+//  BUILD HOME
+// ════════════════════════════════════════════
+function buildHome() {
+  const grid = document.getElementById('modules-grid');
+  grid.innerHTML = '';
+
+  MODULE_CONFIG.forEach(m => {
+    const total = BANK[m.id].length;
+    const div = document.createElement('div');
+    div.className = 'module-card';
+    div.style.setProperty('--card-color', m.color);
+    div.innerHTML = `
+      <div class="num">${m.emoji} ${m.title.toUpperCase()}</div>
+      <h2>${m.subtitle}</h2>
+      <div class="q-count">${total} domande disponibili · quiz da ${Math.min(QUIZ_SIZE,total)}</div>
+    `;
+    div.onclick = () => startQuiz([m.id], m.title, m.color);
+    grid.appendChild(div);
+  });
+
+  // All modules card
+  const allDiv = document.createElement('div');
+  allDiv.className = 'module-card all-card';
+  const totalAll = Object.values(BANK).reduce((s,arr)=>s+arr.length,0);
+  allDiv.innerHTML = `
+    <div class="num">🚀 TUTTI I MODULI</div>
+    <h2>Quiz Completo – Moduli 6 → 10</h2>
+    <p style="color:#94a3b8;font-size:0.82rem;margin-top:0.4rem">Domande casuali da tutti i moduli</p>
+    <div class="q-count">${totalAll} domande totali · quiz da ${QUIZ_SIZE}</div>
+  `;
+  allDiv.onclick = () => startQuiz([6,7,8,9,10], 'Quiz Completo', '#10b981');
+  grid.appendChild(allDiv);
+}
+
+// ════════════════════════════════════════════
+//  SHUFFLE & PICK
+// ════════════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function pickQuestions(moduleIds) {
+  let pool = [];
+  moduleIds.forEach(id => {
+    BANK[id].forEach(q => pool.push({...q, module: id}));
+  });
+  return shuffle(pool).slice(0, QUIZ_SIZE);
+}
+
+// ════════════════════════════════════════════
+//  START QUIZ
+// ════════════════════════════════════════════
+function startQuiz(moduleIds, title, color) {
+  currentQuiz = pickQuestions(moduleIds);
+  currentModuleId = moduleIds;
+  userAnswers = {};
+  retryFn = () => startQuiz(moduleIds, title, color);
+
+  document.getElementById('quiz-title').textContent = title;
+  document.getElementById('quiz-progress-text').textContent = `0 / ${currentQuiz.length} risposte`;
+
+  renderQuestions(color);
+  updateProgress();
+
+  show('quiz-view');
+}
+
+function renderQuestions(color) {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+
+  currentQuiz.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `qcard-${i}`;
+    card.innerHTML = `
+      <div class="q-number">DOMANDA ${i+1} / ${currentQuiz.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="tf-options">
+        <button class="tf-btn" id="btn-v-${i}" onclick="selectAnswer(${i}, true)">✓ VERO</button>
+        <button class="tf-btn" id="btn-f-${i}" onclick="selectAnswer(${i}, false)">✗ FALSO</button>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectAnswer(idx, val) {
+  userAnswers[idx] = val;
+  const btnV = document.getElementById(`btn-v-${idx}`);
+  const btnF = document.getElementById(`btn-f-${idx}`);
+  btnV.className = 'tf-btn' + (val === true ? ' selected-v' : '');
+  btnF.className = 'tf-btn' + (val === false ? ' selected-f' : '');
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = Object.keys(userAnswers).length;
+  const total = currentQuiz.length;
+  document.getElementById('quiz-progress-text').textContent = `${answered} / ${total} risposte`;
+  document.getElementById('progress-fill').style.width = `${(answered/total)*100}%`;
+}
+
+// ════════════════════════════════════════════
+//  SUBMIT
+// ════════════════════════════════════════════
+function submitQuiz() {
+  // Scroll to first unanswered
+  const firstUnanswered = currentQuiz.findIndex((_,i) => userAnswers[i] === undefined);
+  if(firstUnanswered !== -1) {
+    const card = document.getElementById(`qcard-${firstUnanswered}`);
+    card.style.borderColor = '#ef4444';
+    card.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => card.style.borderColor = '', 2000);
+    return;
+  }
+
+  // Calc score
+  let correct = 0;
+  currentQuiz.forEach((q,i) => { if(userAnswers[i] === q.a) correct++; });
+
+  renderResults(correct);
+  show('results-view');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ════════════════════════════════════════════
+//  RESULTS
+// ════════════════════════════════════════════
+function renderResults(correct) {
+  const total = currentQuiz.length;
+  const pct = Math.round((correct/total)*100);
+
+  document.getElementById('score-num').textContent = `${correct}/${total}`;
+  document.getElementById('score-title').textContent =
+    pct >= 80 ? '🎉 Ottimo risultato!' :
+    pct >= 60 ? '👍 Buon lavoro!' :
+    pct >= 40 ? '📚 Continua a studiare' : '💪 Devi studiare di più';
+  document.getElementById('score-subtitle').textContent =
+    `Hai risposto correttamente al ${pct}% delle domande`;
+
+  const container = document.getElementById('results-container');
+  container.innerHTML = '';
+
+  currentQuiz.forEach((q, i) => {
+    const ua = userAnswers[i];
+    const isCorrect = ua === q.a;
+    const isUnanswered = ua === undefined;
+
+    const item = document.createElement('div');
+    item.className = 'result-item ' + (isUnanswered ? 'unanswered' : isCorrect ? 'correct' : 'wrong');
+
+    const userText = isUnanswered ? 'Non risposto' : (ua ? 'VERO' : 'FALSO');
+    const correctText = q.a ? 'VERO' : 'FALSO';
+    const icon = isUnanswered ? '⬜' : isCorrect ? '✅' : '❌';
+
+    item.innerHTML = `
+      <div class="result-top">
+        <div class="result-icon">${icon}</div>
+        <div class="result-q">${i+1}. ${q.q}</div>
+      </div>
+      <div class="result-answer-row">
+        <div class="your-answer">La tua risposta: <span>${userText}</span></div>
+        <div class="correct-answer">Risposta corretta: ${correctText}</div>
+      </div>
+      <div class="result-explanation">💡 ${q.exp}</div>
+    `;
+    container.appendChild(item);
+  });
+
+  document.getElementById('retry-btn').onclick = () => {
+    if(retryFn) retryFn();
+  };
+}
+
+// ════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════
+function show(id) {
+  ['home','quiz-view','results-view'].forEach(v => {
+    document.getElementById(v).style.display = v === id ? 'block' : 'none';
+  });
+}
+
+function goHome() {
+  show('home');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+buildHome();
+show('home');
+</script>
+</body>
+</html>
